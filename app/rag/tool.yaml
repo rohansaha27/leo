@@ -1,0 +1,159 @@
+meta:
+  name: "rag"
+  version: "0.1.0"
+  entry_module: "rag.tool"
+  exported_symbols: ["TOOL_REGISTRY", "invoke_tool", "get_tool_specs"]
+  requirements:
+    - "lightrag>=0.1.0"
+    - "transformers>=4.0.0"
+    - "textract>=1.6.5"
+    - "asyncpg>=0.28.0"
+    - "python-dotenv>=1.0.0"
+    - "pydantic>=2.0"
+    - "pyyaml>=6.0"
+
+env:
+  optional:
+    - key: "RERANK_MODEL"
+      description: "Model name for Cohere reranking (e.g., rerank-english-v3.0)"
+    - key: "RERANK_BINDING_API_KEY"
+      description: "API key for Cohere reranking service"
+    - key: "RERANK_BINDING_HOST"
+      description: "Base URL for Cohere reranking service"
+    - key: "AWS_ACCESS_KEY_ID"
+      description: "AWS access key for Bedrock LLM service"
+    - key: "AWS_SECRET_ACCESS_KEY"
+      description: "AWS secret key for Bedrock LLM service"
+    - key: "AWS_REGION"
+      description: "AWS region for Bedrock service (e.g., us-east-1)"
+
+tools:
+    - name: init_rag
+      summary: "Initialize RAG system with configurable parameters."
+      fn: rag.tool.init_rag
+      description: |
+        Initialize the RAG (Retrieval Augmented Generation) system with configurable embedding functions,
+        LLM models, and optional reranking. Returns a configured LightRAG instance ready for document
+        insertion and querying.
+      params:
+        config:
+          type: object
+          required: false
+          description: RAG configuration parameters including storage settings and chunk parameters.
+          example: |
+            {
+                "working_dir": "./custom_store",
+                "chunk_token_size": 1200,
+                "chunk_overlap_token_size": 100
+            }
+        embedding_func:
+          type: object
+          required: false
+          description: Custom embedding function. Defaults to BAAI/bge-m3 if not provided.
+        llm_model_func:
+          type: object
+          required: false
+          description: Custom LLM function. Defaults to Bedrock Claude if not provided.
+        rerank_enabled:
+          type: boolean
+          required: false
+          description: Enable Cohere reranking for improved retrieval quality.
+          example: true
+      returns:
+        success:
+          type: object
+          description: Initialized LightRAG instance ready for use.
+        error:
+          type: object
+          schema: { "tool": "string", "ok": "boolean", "error": "string" }
+
+    - name: insert_data
+      summary: "Insert documents into RAG system from local files or PostgreSQL."
+      fn: rag.tool.insert_data
+      description: |
+        Insert documents into the RAG system from either local files (using textract for parsing)
+        or PostgreSQL database tables. Supports various file formats including PDF, DOCX, TXT.
+      params:
+        source_type:
+          type: string
+          required: true
+          description: Type of data source - either "local" for files or "postgres" for database.
+          example: "local"
+        filepath:
+          type: string
+          required: false
+          description: Path to local file (required if source_type is "local").
+          example: "./documents/report.pdf"
+        postgres_config:
+          type: object
+          required: false
+          description: PostgreSQL configuration (required if source_type is "postgres").
+          example: |
+            {
+                "host": "localhost",
+                "port": 5432,
+                "database": "mydb",
+                "user": "username",
+                "password": "password",
+                "table": "documents"
+            }
+      returns:
+        success:
+          type: string
+          description: Success message confirming data insertion.
+        error:
+          type: object
+          schema: { "tool": "string", "ok": "boolean", "error": "string" }
+
+    - name: query_rag
+      summary: "Execute a RAG query with specified parameters."
+      fn: rag.tool.query_rag
+      description: |
+        Execute a query against the RAG system using different modes (naive, local, global, hybrid)
+        with configurable top-k retrieval and optional reranking.
+      params:
+        query:
+          type: string
+          required: true
+          description: The query string to search for in the RAG system.
+          example: "What are the main features of the product?"
+        param:
+          type: object
+          required: true
+          description: Query parameters including mode, top_k, and reranking settings.
+          example: |
+            {
+                "mode": "hybrid",
+                "top_k": 10,
+                "enable_rerank": true
+            }
+      returns:
+        success:
+          type: string
+          description: Generated response based on retrieved context.
+        error:
+          type: object
+          schema: { "tool": "string", "ok": "boolean", "error": "string" }
+
+    - name: cleanup_rag
+      summary: "Clean up RAG system resources."
+      fn: rag.tool.cleanup_rag
+      description: |
+        Properly clean up and finalize all RAG system resources including storage connections
+        and cached instances. Should be called when done using the RAG system.
+      params: {}
+      returns:
+        success:
+          type: string
+          description: Cleanup completion message.
+        error:
+          type: object
+          schema: { "tool": "string", "ok": "boolean", "error": "string" }
+
+wrapping_guidance:
+  python_import:
+    howto:
+      - "import importlib; mod = importlib.import_module(meta.entry_module)"
+      - "registry = getattr(mod, 'TOOL_REGISTRY', None)"
+      - "invoke = getattr(mod, 'invoke_tool', None)"
+      - "specs = getattr(mod, 'get_tool_specs', None)"

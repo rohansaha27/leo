@@ -1,0 +1,45 @@
+[project]
+name = "leo"
+version = "0.1.0"
+description = "RAG agent with LightRAG and LangChain support"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "pydantic==2.11.7",
+    "python-dotenv==1.1.1",
+    "langchain==0.3.27",
+    "langchain-core>=0.3.72",
+    "langchain-openai==0.3.27",
+    "numpy>=1.24.0,<2.0.0",
+    "torch==2.7.1",
+    "transformers",
+    "openai",
+    "asyncpg",
+    "textract",
+    "aioboto3",
+    "neo4j",
+    "lightrag-hku", 
+    "pymilvus",
+    "langchain",
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.32.0",
+    "pymilvus"
+    "python-multipart"
+]
+
+[dependency-groups]
+dev = [
+    "ipykernel>=6.30.1",
+    "pytest>=8.0.0",
+    "pytest-cov>=4.1.0",
+    "pytest-mock>=3.12.0",
+    "pytest-asyncio>=0.23.0",
+    "sphinx>=8.1.3",
+    "sphinx-copybutton>=0.5.2",
+    "sphinx-design>=0.6.1",
+    "myst-parser>=4.0.1",
+    "furo>=2025.9.25",
+]
+
+[tool.uv.sources]
+lightrag-hku = { git = "https://github.com/HKUDS/LightRAG.git" }

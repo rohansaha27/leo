@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RAG System Flow</title>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <style>
+    body { font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, Noto Sans, Helvetica, "Apple Color Emoji", "Segoe UI Emoji"; margin: 0; padding: 1.25rem; background: #0f172a; color: #ffffff; }
+    h1 { font-size: 1.25rem; font-weight: 600; margin: 0 0 1rem; }
+    .card { background: #1a2a4f; border: 1px solid #1f2a44; border-radius: 16px; padding: 1rem; box-shadow: 0 10px 30px rgba(0,0,0,0.25); }
+    .hint { font-size: 0.9rem; opacity: 0.85; margin-bottom: 0.75rem; }
+    .mermaid { background: #0f172a; border-radius: 12px; }
+  </style>
+</head>
+<body>
+  <h1>RAG System Flow (Mermaid Diagram)</h1>
+  <div class="card">
+
+    <div class="mermaid">
+        graph TD
+            %% RAG Tool Functions (Top Level)
+            C[init_rag function]
+            B[query_rag function]
+            B1[insert_data function]
+            U[cleanup_rag function]
+            
+
+        
+        C --> C1[Initialize Embedding Function<br/>BAAI/bge-m3 HuggingFace<br/>1024-dimensional]
+        C --> C2[Initialize LLM<br/>Bedrock Claude Sonnet 3.5]
+        C --> C3[Configure Storage Backends<br/>Neo4JStorage + PGVectorStorage]
+        
+        %% LightRAG Core System
+        C1 --> D[LightRAG Instance]
+        C2 --> D
+        C3 --> D
+        D --> D1[Initialize Storages]
+        D1 --> D2[Initialize Pipeline Status]
+        
+        %% Document Processing Pipeline
+        B1 --> E[File Content Reading]
+        E --> F[rag.ainsert - Document Ingestion]
+        F --> G[Text Chunking<br/>chunk_token_size: 400<br/>overlap: 50]
+        G --> H[Embedding Generation<br/>bge-m3 embeddings]
+        H --> I[Knowledge Graph Construction]
+        I --> J[Vector Storage]
+        
+        %% Storage Layer (./store directory)
+        J --> S1[kv_store_full_docs.json<br/>Original Documents]
+        J --> S2[kv_store_text_chunks.json<br/>Processed Text Chunks]
+        J --> S3[Vector Database<br/>PGVector Storage<br/>1024-dimensional embeddings]
+        J --> S4[kv_store_doc_status.json<br/>Processing Status]
+        
+        %% Knowledge Graph Storage
+        I --> S5[kv_store_full_entities.json<br/>Entity Storage]
+        I --> S6[kv_store_entity_chunks.json<br/>Entity-Chunk Relations]
+        I --> S7[kv_store_full_relations.json<br/>Entity Relations]
+        I --> S8[kv_store_relation_chunks.json<br/>Relation-Chunk Mapping]
+        
+        %% Query Processing Pipeline
+        B --> K[Convert QueryParam<br/>mode: local/global/hybrid/naive/mix]
+        K --> L[rag.aquery - Query Processing]
+        L --> M[Query Embedding<br/>bge-m3 model]
+        M --> N[Multi-mode Retrieval]
+        
+        %% Retrieval Modes
+        N --> N1[Local Mode<br/>Most relavent vectors near it]
+        N --> N2[Global Mode<br/>Global knowledge search]
+        N --> N3[Hybrid Mode<br/>Combined approach]
+        N --> N4[Naive Mode<br/>Basic vector similarity search]
+        N --> N5[Mix Mode<br/>Graph + Vector retrieval]
+        
+        %% Context Assembly & Generation
+        N1 --> O[Context Assembly]
+        N2 --> O
+        N3 --> O
+        N4 --> O
+        N5 --> O
+        O --> P[Prompt Generation]
+        P --> Q[LLM Processing<br/>Bedrock Claude Sonnet]
+        
+        %% Caching & Output
+        Q --> S9[kv_store_llm_response_cache.json<br/>Response Caching]
+        Q --> R[Final Answer String]
+        R --> T[Return to User]
+      
+        
+        %% Cleanup
+        U --> V[Finalize Storages<br/>Resource Cleanup]
+        
+        %% Styling
+        classDef functions fill:#059669,stroke:#10b981,stroke-width:3px,color:#ffffff
+        classDef entry fill:#4c1d95,stroke:#7c3aed,stroke-width:2px,color:#ffffff
+        classDef config fill:#1e3a8a,stroke:#3b82f6,stroke-width:2px,color:#ffffff
+        classDef processing fill:#7c2d92,stroke:#a855f7,stroke-width:2px,color:#ffffff
+        classDef storage fill:#166534,stroke:#22c55e,stroke-width:2px,color:#ffffff
+        classDef output fill:#ea580c,stroke:#f97316,stroke-width:2px,color:#ffffff
+        classDef modes fill:#dc2626,stroke:#f87171,stroke-width:2px,color:#ffffff
+        
+        class B,B1,C,U functions
+        class A,A1,A2 entry
+        class CONFIG,TYPES,MCP,C1,C2,C3 config
+        class D,D1,D2,E,F,G,H,I,J,K,L,M,O,P,Q,V processing
+        class S1,S2,S3,S4,S5,S6,S7,S8,S9 storage
+        class R,T output
+        class N1,N2,N3,N4,N5,N modes
+    </div>
+  </div>
+
+  <script>
+    mermaid.initialize({
+      startOnLoad: true,
+      securityLevel: 'loose', // allow <br/> HTML labels
+      flowchart: { htmlLabels: true, useMaxWidth: true, curve: 'basis' },
+      theme: 'dark'
+    });
+  </script>
+</body>
+</html>
